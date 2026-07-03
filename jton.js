@@ -62,8 +62,6 @@ function login(req, res){
 
 function getProfile(req, res){
     // if(req.method === "GET" && req.url === "/profile"){
-        res.statusCode = 200;
-
         const auth = req.headers.authorization;
 
         if (!auth) {
@@ -73,34 +71,37 @@ function getProfile(req, res){
             }));
         };
 
-        if(auth.startsWith('Bearer')){
-            const token = auth.replace('Bearer ',"");
+        if (!auth.startsWith("Bearer ")) {
+            res.statusCode = 401;
 
-            const currentUserToken = db.tokens.find( t => t.token === token);
-
-            if(!currentUserToken){
-                return res.end(JSON.stringify({
-                            error : "401 Unauthorized"
-                        }))
-            }
-
-            const currentUser = db.users.find( u => u.id ===currentUserToken.userId)
-
-            const profile = {
-                id: currentUser.id,
-                username: currentUser.username,
-                role: currentUser.role 
-            }
-
-            return res.end(JSON.stringify(profile))
+            return res.end(JSON.stringify({
+                error: "Format Authorization invalide"
+            }));
         }
-        //     else {
-        //         return res.end(JSON.stringify({
-        //             error : "401 Unauthorized"
-        //         }))
-        //     }
-        // }
-    } 
+
+        const token = auth.replace('Bearer ',"");
+
+        const currentUserToken = db.tokens.find( t => t.token === token);
+
+        if(!currentUserToken){
+            res.statusCode = 401;
+            return res.end(JSON.stringify({
+                        error : "401 Unauthorized"
+                    }))
+        }
+
+        res.statusCode = 200;
+
+        const currentUser = db.users.find( u => u.id ===currentUserToken.userId)
+
+        const profile = {
+            id: currentUser.id,
+            username: currentUser.username,
+            role: currentUser.role 
+        }
+
+        return res.end(JSON.stringify(profile))
+    }
 
 function generateToken(user){
     const chaine = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
